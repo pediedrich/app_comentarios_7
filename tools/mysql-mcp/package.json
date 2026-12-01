@@ -1,0 +1,8 @@
+{
+  "name": "mysql-mcp-tools",
+  "private": true,
+  "description": "Servidor MCP de solo lectura para la base app_comentarios (OpenCode).",
+  "dependencies": {
+    "@benborla29/mcp-server-mysql": "2.0.9"
+  }
+}

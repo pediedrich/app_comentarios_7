@@ -151,6 +151,70 @@ h2 {
     line-height: 1.6;
 }
 
+.char-count {
+    display: block;
+    margin-top: 4px;
+    text-align: right;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.btn-reply {
+    background: none;
+    border: none;
+    color: var(--primary);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    margin-top: 8px;
+    border-radius: 4px;
+    transition: background 0.2s;
+}
+
+.btn-reply:hover {
+    background: #EDE9FE;
+}
+
+.replies {
+    margin-top: 12px;
+    padding-left: 16px;
+    border-left: 2px solid var(--border);
+}
+
+.comment-reply {
+    background: var(--bg);
+    margin-bottom: 8px;
+}
+
+.reply-form-container .reply-form {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.reply-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-secondary {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 10px 24px;
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.btn-secondary:hover {
+    border-color: var(--text-muted);
+    color: var(--text);
+}
+
 .loading {
     text-align: center;
     color: var(--text-muted);

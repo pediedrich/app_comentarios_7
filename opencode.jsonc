@@ -1,0 +1,28 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "mysql_comentarios": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": ["node", "tools/mysql-mcp/node_modules/@benborla29/mcp-server-mysql/dist/index.js"],
+        "cwd": ".",
+        "timeout": {
+          "startup": 60000,
+          "catalog": 60000
+        },
+        "environment": {
+          "MYSQL_HOST": "127.0.0.1",
+          "MYSQL_PORT": "3306",
+          "MYSQL_USER": "mcp_ro",
+          "MYSQL_PASS": "{env:MYSQL_MCP_PASS}",
+          "MYSQL_DB": "app_comentarios",
+          "ALLOW_INSERT_OPERATION": "false",
+          "ALLOW_UPDATE_OPERATION": "false",
+          "ALLOW_DELETE_OPERATION": "false",
+          "ALLOW_DDL_OPERATION": "false"
+        }
+      }
+    }
+  }
+}

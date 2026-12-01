@@ -36,47 +36,130 @@ switch ($method) {
         echo json_encode(['success' => false, 'error' => 'Método no permitido']);
 }
 
+// RN-001, D-001: más reciente primero y desempate estable por identificador.
 function getComments($pdo) {
-    $stmt = $pdo->query("SELECT id, author, content, created_at FROM comments ORDER BY created_at DESC");
+    $stmt = $pdo->query("SELECT id, author, content, created_at, parent_id FROM comments ORDER BY created_at DESC, id DESC");
     $comments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Normaliza tipos: MySQL devuelve los enteros como texto por defecto.
+    $comments = array_map(function ($comment) {
+        return [
+            'id' => (int) $comment['id'],
+            'author' => $comment['author'],
+            'content' => $comment['content'],
+            'created_at' => $comment['created_at'],
+            'parent_id' => $comment['parent_id'] !== null ? (int) $comment['parent_id'] : null,
+        ];
+    }, $comments);
+
     echo json_encode(['success' => true, 'comments' => $comments]);
 }
 
+// RN-003, CA-002, D-003, RN-004, RN-006, D-004, D-005
 function createComment($pdo) {
     $input = json_decode(file_get_contents('php://input'), true);
-    
-    if (empty($input['author']) || empty($input['content'])) {
+
+    if (!is_array($input)) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => 'Datos inválidos']);
+        return;
+    }
+
+    $rawAuthor = isset($input['author']) && is_string($input['author']) ? $input['author'] : '';
+    $rawContent = isset($input['content']) && is_string($input['content']) ? $input['content'] : '';
+
+    $author = trim($rawAuthor);
+    $content = trim($rawContent);
+
+    if ($author === '' || $content === '') {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'Nombre y contenido son requeridos']);
         return;
     }
-    
-    $author = trim($input['author']);
-    $content = trim($input['content']);
-    
-    if (strlen($author) > 100 || strlen($content) > 1000) {
+
+    if (mb_strlen($author) > 100) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Datos exceden el límite permitido']);
+        echo json_encode(['success' => false, 'error' => 'El nombre no puede superar los 100 caracteres']);
         return;
     }
-    
-    $stmt = $pdo->prepare("INSERT INTO comments (author, content, created_at) VALUES (?, ?, NOW())");
-    $stmt->execute([$author, $content]);
-    
-    echo json_encode(['success' => true, 'id' => $pdo->lastInsertId()]);
+
+    if (mb_strlen($content) > 500) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => 'El comentario no puede superar los 500 caracteres']);
+        return;
+    }
+
+    $parentId = null;
+
+    if (array_key_exists('parent_id', $input) && $input['parent_id'] !== null && $input['parent_id'] !== '') {
+        if (!is_numeric($input['parent_id'])) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'ID de comentario inválido']);
+            return;
+        }
+
+        $parentId = (int) $input['parent_id'];
+
+        $stmt = $pdo->prepare("SELECT id, parent_id FROM comments WHERE id = ?");
+        $stmt->execute([$parentId]);
+        $parent = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$parent) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'El comentario al que querés responder no existe']);
+            return;
+        }
+
+        if ($parent['parent_id'] !== null) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Solo se puede responder a un comentario principal']);
+            return;
+        }
+    }
+
+    // D-005: se informa éxito solo después de confirmar la persistencia.
+    $stmt = $pdo->prepare("INSERT INTO comments (author, content, parent_id, created_at) VALUES (?, ?, ?, NOW())");
+    $stmt->execute([$author, $content, $parentId]);
+
+    echo json_encode([
+        'success' => true,
+        'id' => (int) $pdo->lastInsertId(),
+        'parent_id' => $parentId,
+    ]);
 }
 
+// RN-007, D-002: la baja es de moderación y no se permite si el comentario tiene respuestas.
 function deleteComment($pdo) {
     $id = $_GET['id'] ?? null;
-    
+
     if (!$id || !is_numeric($id)) {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'ID inválido']);
         return;
     }
-    
+
+    $id = (int) $id;
+
+    $stmt = $pdo->prepare("SELECT id FROM comments WHERE id = ?");
+    $stmt->execute([$id]);
+
+    if (!$stmt->fetch(PDO::FETCH_ASSOC)) {
+        http_response_code(404);
+        echo json_encode(['success' => false, 'error' => 'El comentario no existe']);
+        return;
+    }
+
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM comments WHERE parent_id = ?");
+    $stmt->execute([$id]);
+
+    if ((int) $stmt->fetchColumn() > 0) {
+        http_response_code(409);
+        echo json_encode(['success' => false, 'error' => 'No se puede eliminar un comentario con respuestas']);
+        return;
+    }
+
     $stmt = $pdo->prepare("DELETE FROM comments WHERE id = ?");
     $stmt->execute([$id]);
-    
+
     echo json_encode(['success' => true]);
 }
