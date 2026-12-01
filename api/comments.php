@@ -130,15 +130,17 @@ function createComment($pdo) {
 
 // RN-007, D-002: la baja es de moderación y no se permite si el comentario tiene respuestas.
 function deleteComment($pdo) {
-    $id = $_GET['id'] ?? null;
+    $rawId = $_GET['id'] ?? null;
 
-    if (!$id || !is_numeric($id)) {
+    // Solo se aceptan identificadores enteros positivos: "1.5" o "1e3" no deben
+    // resolver a otro comentario por el casteo.
+    if (!is_string($rawId) || !ctype_digit($rawId) || (int) $rawId < 1) {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'ID inválido']);
         return;
     }
 
-    $id = (int) $id;
+    $id = (int) $rawId;
 
     $stmt = $pdo->prepare("SELECT id FROM comments WHERE id = ?");
     $stmt->execute([$id]);
@@ -158,8 +160,19 @@ function deleteComment($pdo) {
         return;
     }
 
-    $stmt = $pdo->prepare("DELETE FROM comments WHERE id = ?");
-    $stmt->execute([$id]);
+    // La FK ON DELETE RESTRICT es la red si aparece una respuesta entre el conteo y la baja.
+    try {
+        $stmt = $pdo->prepare("DELETE FROM comments WHERE id = ?");
+        $stmt->execute([$id]);
+    } catch (PDOException $e) {
+        if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1451) {
+            http_response_code(409);
+            echo json_encode(['success' => false, 'error' => 'No se puede eliminar un comentario con respuestas']);
+            return;
+        }
+
+        throw $e;
+    }
 
     echo json_encode(['success' => true]);
 }
