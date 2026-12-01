@@ -1,55 +1,37 @@
 ---
-name: Planificar feature contra la spec
-description: Convierte requirement.md y design.md en un plan ejecutable con IDs, sin inventar alcance ni tecnologías. Úsala antes de codificar una feature que ya tiene spec escrita.
+name: Planificar una feature contra la spec
+description: Convierte la spec del proyecto en un plan ejecutable con decisiones justificadas, pasos por archivo y criterios de prueba. Úsala antes de codificar una feature que ya tiene requirement y design escritos.
 ---
 
-# Planificar feature contra la spec
+# Planificar una feature contra la spec
 
-## Cuándo
+## Cuándo aplicar
 
-- Hay que implementar o ampliar una feature y existe `specs/.../requirement.md` + `design.md`.
-- Se necesita el plan antes de tocar código.
+- Hay una spec escrita y todavía no hay plan de implementación.
+- Hay que ampliar una feature existente y conviene acordar el enfoque antes de tocar código.
+- Se necesita un plan con criterios de prueba verificables.
 
-## Cuándo no
+## Pasos
 
-- No hay spec: primero se escribe la spec, no el plan.
+1. Leer la spec completa. Rige: «Ante cualquier discrepancia, design.md prevalece sobre requirement.md». Si algo no está definido en `design.md`, no se elige tecnología por cuenta propia: se anota como duda.
+2. Fijar el alcance. Rige: «Solo se implementan los features F-001 (Crear Comentarios) y F-002 (Eliminar Comentarios); no se implementan votos, notificaciones en tiempo real, reacciones, likes». Rige: «Las reglas de creación, respuesta y consulta se aplican a los módulos de comentarios principales, respuestas y consulta/orden. La eliminación se aplica exclusivamente al módulo de moderación». Rige: «Las reglas técnicas anteriores no deben extenderse a módulos ajenos a comentarios, respuestas, consulta ni moderación».
+3. Respetar lo que se pidió no hacer: «No agregar funcionalidades fuera de las features definidas en requirement.md»; «No incorporar edición propia, autenticación de usuarios ni borrado propio del autor, ya que quedan fuera del alcance técnico vigente»; «No nombrar tecnologías específicas en el plan de implementación si design.md no las define».
+4. Tabla de huecos: para cada diferencia entre el código actual y la spec, escribir qué pide la spec y qué hay hoy, con el texto de la regla.
+5. Tabla de decisiones: punto, decisión y justificación. Cada justificación apunta a una regla escrita, no a una abreviatura.
+6. Modelo de datos y endpoints: describir columnas, relaciones, validaciones y respuestas con la regla que las exige. Incluir el texto completo de la decisión correspondiente cuando la regla no sea evidente.
+7. Pasos de ejecución en orden: paso, archivo y explicación de por qué va ahí. Sin liberar ni frameworks si la spec no los nombra.
+8. Criterios de prueba: caso, resultado esperado y comportamiento de rechazo. Agregar un criterio verificable con evento, rechazo y forma de verificación.
+9. Cerrar con las dudas técnicas pendientes. Rige: «No resolver las dudas técnicas pendientes sin consultar primero».
+
+## Criterio de salida
+
+- Plan en markdown con stack, modelo de datos, endpoints, pasos y criterios de prueba.
+- Cada hueco, decisión, paso y criterio explica la regla con texto completo.
+- No aparece ninguna tecnología que la spec no defina.
+- Las dudas quedan listadas para consultar, sin resolverse en el plan.
+
+## Cuándo NO aplicar
+
+- No hay spec escrita: primero se escribe la spec.
 - El plan ya está aprobado: se ejecuta, no se replanifica.
 - Se pide código directo sobre algo ya planificado.
-
-## Reglas
-
-| ID | Qué se aplica |
-|---|---|
-| design.md §1 | Ante discrepancia, `design.md` prevalece sobre `requirement.md` |
-| F-001 · F-002 · AGENTS.md §2 | Solo entran las features y módulos del alcance |
-| AGENTS.md §2 | No nombrar tecnologías que `design.md` no defina |
-| design.md §5 | Las dudas técnicas no se resuelven: se consultan |
-| RN-001…007 · CA-001…006 · D-001…005 | Cada fila del plan cita el ID que la justifica |
-
-## Procedimiento
-
-1. Leer `requirement.md` y `design.md` completos. Ante discrepancia, gana `design.md`.
-2. Anotar lo que la spec **no** define. No elegir stack ni librerías por cuenta propia: queda como duda.
-3. Tabla de huecos: código actual vs spec, una fila por hueco con su ID.
-4. Tabla de decisiones: qué se decide, decisión y justificación con ID.
-5. Modelo de datos y endpoints: cada campo, restricción y respuesta con la regla que lo exige.
-6. Pasos en orden: paso, archivo y regla aplicada.
-7. Criterios de prueba: caso, resultado esperado y regla. Agregar un criterio EARS con ID propio (evento + rechazo + verificación).
-8. Cerrar con las dudas abiertas, sin resolverlas.
-
-## Checklist
-
-- [ ] Cada hueco, decisión y paso cita al menos un ID.
-- [ ] Ninguna tecnología aparece si `design.md` no la define.
-- [ ] Las dudas quedaron listadas para consultar, no decididas.
-- [ ] Los criterios de prueba cubren los rechazos, no solo el camino feliz.
-
-## Errores que ya pasaron
-
-- Planificar con tecnologías inventadas por el modelo.
-- Resolver dudas de diseño sin consultar.
-- Proponer features fuera de F-001 / F-002.
-
-## Referencias
-
-`specs/001-publicar-comentarios/requirement.md` · `specs/001-publicar-comentarios/design.md` · `AGENTS.md` §2 · ejemplo: `plan_ejecucion.md`.

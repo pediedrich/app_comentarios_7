@@ -1,59 +1,36 @@
 ---
 name: Inspeccionar el esquema real
-description: Lee columnas, tipos, índices y claves foráneas reales antes de planificar o auditar, y los contrasta con la spec. Úsala antes de proponer una migración o cuando una regla depende de la base.
+description: Lee columnas, tipos, índices y claves foráneas de la base antes de planificar o auditar, y los contrasta con la spec. Úsala antes de proponer una migración o cuando una regla depende de lo que la base garantiza.
 ---
 
 # Inspeccionar el esquema real
 
-## Cuándo
+## Cuándo aplicar
 
-- Antes de proponer una migración o un cambio de modelo.
+- Antes de proponer una migración o un cambio de modelo de datos.
 - Al auditar una entrega contra la spec.
-- Cuando una regla de negocio depende de lo que la base garantiza.
+- Cuando una regla parece depender de la base y hay que saber si en verdad depende.
 
-## Cuándo no
+## Pasos
 
-- No sirve para escribir: es solo lectura, no ejecuta migraciones.
-- No reemplaza la prueba por API: la base puede aceptar lo que el backend debería rechazar.
-- No decide alcance.
+1. Leer la arquitectura de la spec: «El sistema se organiza en módulos para crear comentarios principales, responder a ellos, moderar su eliminación y consultar los resultados. El backend aplica las reglas de negocio antes de persistir y devolver los comentarios. La consulta presenta primero los más recientes y usa el identificador como desempate estable».
+2. Listar tablas: `SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()`.
+3. Leer columnas de `information_schema.columns`: nombre, tipo, si admite nulos y clave, ordenadas por posición.
+4. Leer índices de `information_schema.statistics` y claves foráneas de `information_schema.key_column_usage`, incluida la regla de borrado de cada relación.
+5. Contar filas y tomar una muestra de cinco para comprobar que el esquema se usa como se cree.
+6. Contrastar con la spec en una tabla: requisito con texto completo, estado real, tipo de brecha (columna faltante, tabla o relación faltante, tipo distinto, validación faltante, sin brecha), estado (bloquea, requiere ajuste, no bloquea) y acción propuesta.
+7. Separar lo que garantiza la base de lo que garantiza el backend. Rige: «El backend es la autoridad de validación. Recorta espacios al inicio y al final, rechaza el texto si queda vacío y limita el contenido a 500 caracteres Unicode. La validación del frontend, si existe, es solo una ayuda de interfaz». Rige: «Al crear una respuesta, el backend verifica que el comentario referenciado sea principal y rechaza responder a otra respuesta». Que la API valide algo no significa que la base lo valide.
+8. Reportar cada conclusión con la consulta que la prueba.
 
-## Reglas
+## Criterio de salida
 
-| ID | Qué se aplica |
-|---|---|
-| Todas las RN / D | Se contrastan las que toquen el esquema inspeccionado |
-| AGENTS.md §2 | No se agregan columnas ni tablas fuera del alcance |
+- Columnas, índices y relaciones leídos del esquema real, no copiados del archivo de creación.
+- Matriz de brechas con tipo y estado para cada requisito contrastado.
+- Diferencia explícita entre las restricciones de la base y las validaciones del backend.
+- Ninguna conclusión apoyada en una suposición.
 
-## Procedimiento
+## Cuándo NO aplicar
 
-1. **Tablas:** `SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()`.
-2. **Columnas:** de `information_schema.columns`, con `column_name`, `column_type`, `is_nullable`, `column_key`, ordenadas por `ordinal_position`.
-3. **Índices:** de `information_schema.statistics`, con `index_name`, `column_name`, `non_unique`.
-4. **Claves foráneas:** de `information_schema.key_column_usage` donde `referenced_table_name IS NOT NULL`; mirar también la regla de borrado.
-5. **Datos:** `COUNT(*)` y una muestra de 5 filas, para confirmar que el esquema se usa como se cree.
-6. **Contrastar con la spec**, una fila por requisito:
-
-| Campo | Valores |
-|---|---|
-| Requisito | ID y texto corto |
-| Estado real | columna / tabla / restricción que lo soporta |
-| Tipo de brecha | a faltante · b relación faltante · c tipo distinto · d validación faltante · e sin brecha |
-| Estado | bloquea · requiere ajuste · no bloquea |
-| Acción | migración, columna, validación o ninguna |
-
-7. **Reportar** con la consulta que lo prueba, no con una suposición.
-
-## Checklist
-
-- [ ] Columnas, índices y FK leídos del esquema real, no de `schema.sql`.
-- [ ] Cada brecha tiene tipo (a–e) y estado.
-- [ ] Distinguido lo que garantiza la base de lo que solo garantiza el backend.
-
-## Errores que ya pasaron
-
-- Suponer que `parent_id` no existía sin consultar.
-- Confundir "la API lo valida" con "la base lo garantiza": el límite de 500 y el nivel único viven en PHP.
-
-## Referencias
-
-MCP `mysql_comentarios` (solo lectura) · `sql/schema.sql` · `specs/001-publicar-comentarios/design.md`.
+- No ejecuta escrituras ni migraciones: es solo lectura.
+- No reemplaza la prueba por la API: la base puede aceptar lo que el backend rechaza.
+- No decide alcance ni features nuevas.

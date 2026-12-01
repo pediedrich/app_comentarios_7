@@ -10,31 +10,17 @@
 - Modo para ejecutar: Build
 - En qué momento cambiaste de modo y por qué: Hasta el momento cambie de modo, todo fue construido con el mismo modo.
 
-## 2. agents.md destilado   
+## 2. Reglas y alcance
 
-### Reglas
-- Los comentarios se muestran ordenados cronológicamente, del más reciente al más antiguo (origen: RN-001)
-- El campo de texto del comentario no puede enviarse vacío y tiene un límite máximo de 500 caracteres (origen: RN-003)
-- Los usuarios pueden responder directamente a un comentario existente con un nivel de anidación (origen: RN-004)
-- Toda respuesta pertenece siempre a un comentario (origen: RN-006)
-- La eliminación es una decisión de moderación y no corresponde al borrado propio del autor ni está limitada a una ventana de cinco minutos (origen: D-002)
-- Permitir la eliminación solo si el comentario no tiene respuestas (origen: RN-007)
-- El backend es la autoridad de validación del texto: recorta espacios iniciales y finales, rechaza texto vacío y limita el contenido a 500 caracteres Unicode (origen: D-003)
-- Una respuesta siempre referencia al comentario principal y no puede responder a otra respuesta (origen: D-004)
-- Toda solicitud de alta se persiste como una unidad atómica: solo se informa éxito después de confirmar la persistencia (origen: D-005)
+El texto completo de las reglas de negocio, las decisiones técnicas y las
+restricciones de alcance vive en las skills del proyecto y en la spec. Acá no
+se transcribe: este archivo es el registro de configuración y ejecución.
 
-### Regla que acota alcance
-
-- Solo se implementan los features F-001 (Crear Comentarios) y F-002 (Eliminar Comentarios); no se implementan votos, notificaciones en tiempo real, reacciones, likes, (origen: F-001, F-002, sección 4 de design.md)
-- Las reglas de creación, respuesta y consulta se aplican a los módulos de comentarios principales, respuestas y consulta/orden. La eliminación se aplica exclusivamente al módulo de moderación (origen: sección 3 de design.md)
-- Las reglas técnicas anteriores no deben extenderse a módulos ajenos a comentarios, respuestas, consulta ni moderación.
-
-### Lo que le pediste al agente que NO haga
-
-- No agregar funcionalidades fuera de las features definidas en requirement.md (origen: F-001, F-002)
-- No incorporar edición propia, autenticación de usuarios ni borrado propio del autor, ya que quedan fuera del alcance técnico vigente (origen: D-002, sección 4 de design.md)
-- No nombrar tecnologías específicas en el plan de implementación si design.md no las define (origen: design.md, sección 1)
-- No resolver las dudas técnicas pendientes sin consultar primero (origen: design.md, sección 5)
+- Creación y respuestas → `.opencode/skills/crear-comentarios/`
+- Eliminación y moderación → `.opencode/skills/eliminar-comentarios/`
+- Planificación y alcance → `.opencode/skills/planificar-feature-contra-spec/`
+- Esquema y brechas → `.opencode/skills/inspeccionar-esquema-real/`
+- Texto original → `specs/001-publicar-comentarios/`
 
 ## 3. Prompt de Plan Mode
 
