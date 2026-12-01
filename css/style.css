@@ -167,13 +167,19 @@ h2 {
     font-size: 0.85rem;
     font-weight: 600;
     padding: 4px 8px;
-    margin-top: 8px;
     border-radius: 4px;
     transition: background 0.2s;
 }
 
 .btn-reply:hover {
     background: #EDE9FE;
+}
+
+.comment-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
 }
 
 .replies {
@@ -232,7 +238,8 @@ h2 {
     border: none;
     color: var(--danger);
     cursor: pointer;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
+    font-weight: 600;
     padding: 4px 8px;
     border-radius: 4px;
     transition: background 0.2s;
@@ -240,6 +247,11 @@ h2 {
 
 .btn-delete:hover {
     background: #FEE2E2;
+}
+
+.btn-delete:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
 }
 
 footer {
