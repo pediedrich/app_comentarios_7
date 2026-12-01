@@ -4,6 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loadComments();
     setupForm();
     setupReplyHandlers();
+    setupDeleteHandlers();
 });
 
 function setupForm() {
@@ -140,6 +141,63 @@ async function submitReply(form) {
     }
 }
 
+// CA-004, CA-006, RN-007: baja del módulo de moderación desde la lista.
+function setupDeleteHandlers() {
+    const container = document.getElementById('commentsContainer');
+
+    container.addEventListener('click', async (e) => {
+        const deleteButton = e.target.closest('[data-delete-id]');
+        if (!deleteButton) return;
+
+        await deleteComment(deleteButton.dataset.deleteId);
+    });
+}
+
+async function deleteComment(id) {
+    const card = document.querySelector(`.comment-card[data-id="${id}"]`);
+    if (!card) return;
+
+    if (!window.confirm('¿Eliminar este comentario? Esta acción no se puede deshacer.')) {
+        return;
+    }
+
+    const button = card.querySelector('[data-delete-id]');
+    if (button) button.disabled = true;
+
+    try {
+        const response = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE'
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            showMessage(data.error || 'No se pudo eliminar el comentario', 'error');
+            if (button) button.disabled = false;
+            return;
+        }
+
+        card.remove();
+        updateCommentCount();
+        showMessage('Comentario eliminado correctamente', 'success');
+    } catch (error) {
+        showMessage('Error de conexión', 'error');
+        if (button) button.disabled = false;
+    }
+}
+
+// CA-006: la lista y el contador se actualizan sin recargar la página.
+function updateCommentCount() {
+    const container = document.getElementById('commentsContainer');
+    const cards = container.querySelectorAll('.comment-card');
+
+    document.getElementById('commentCount').textContent = `(${cards.length})`;
+
+    if (cards.length === 0) {
+        container.innerHTML = '<p class="empty-state">No hay comentarios todavía. ¡Sé el primero en comentar!</p>';
+    }
+}
+
 async function loadComments() {
     const container = document.getElementById('commentsContainer');
 
@@ -181,6 +239,9 @@ function renderComment(comment, replies) {
                 <span class="comment-date">${formatDate(reply.created_at)}</span>
             </div>
             <div class="comment-content">${escapeHtml(reply.content)}</div>
+            <div class="comment-actions">
+                <button type="button" class="btn-delete" data-delete-id="${reply.id}">Eliminar</button>
+            </div>
         </div>
     `).join('');
 
@@ -191,7 +252,10 @@ function renderComment(comment, replies) {
                 <span class="comment-date">${formatDate(comment.created_at)}</span>
             </div>
             <div class="comment-content">${escapeHtml(comment.content)}</div>
-            <button type="button" class="btn-reply" data-reply-to="${comment.id}">Responder</button>
+            <div class="comment-actions">
+                <button type="button" class="btn-reply" data-reply-to="${comment.id}">Responder</button>
+                <button type="button" class="btn-delete" data-delete-id="${comment.id}">Eliminar</button>
+            </div>
             <div class="reply-form-container" data-reply-container="${comment.id}"></div>
             ${replies.length > 0 ? `<div class="replies">${repliesHtml}</div>` : ''}
         </div>
